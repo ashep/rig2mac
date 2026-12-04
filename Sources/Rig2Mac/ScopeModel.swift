@@ -31,6 +31,7 @@ final class ScopeModel {
     private(set) var waveforms: [Int: Waveform] = [:]
     private(set) var measurements: [Int: Measurements] = [:]
     private(set) var framesPerSecond = 0.0
+    var cursors = Cursors()
 
     @ObservationIgnored private var device: (any ScopeDevice)?
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -251,6 +252,25 @@ final class ScopeModel {
         enqueue(":TRIG:SWE \(sweep)")
     }
 
+    // MARK: - Cursors
+
+    func setCursorMode(_ mode: Cursors.Mode) {
+        let old = cursors.mode
+        cursors.mode = mode
+        if mode.showsTime && !old.showsTime { cursors.placeTime(settings) }
+        if mode.showsVoltage && !old.showsVoltage { cursors.placeVoltage(settings) }
+    }
+
+    func setCursorSource(_ ch: Int) {
+        cursors.source = ch
+        cursors.placeVoltage(settings)
+    }
+
+    func resetCursors() {
+        cursors.placeTime(settings)
+        cursors.placeVoltage(settings)
+    }
+
     // MARK: - Export
 
     private var timestamp: String {
@@ -279,7 +299,7 @@ final class ScopeModel {
     }
 
     func exportPNG() {
-        let view = ScopeScreen(settings: settings, waveforms: waveforms, placeholder: nil)
+        let view = ScopeScreen(settings: settings, waveforms: waveforms, placeholder: nil, cursors: cursors)
             .frame(width: 1200, height: 820)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2

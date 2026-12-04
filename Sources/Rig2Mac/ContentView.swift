@@ -11,7 +11,9 @@ struct ContentView: View {
                     settings: model.settings, waveforms: model.waveforms, placeholder: placeholder,
                     onTriggerLevel: model.isConnected ? { model.setTriggerLevel($0) } : nil,
                     onTimeOffset: model.isConnected ? { model.setTimeOffset($0) } : nil,
-                    onChannelOffset: model.isConnected ? { model.setOffset($0, $1) } : nil)
+                    onChannelOffset: model.isConnected ? { model.setOffset($0, $1) } : nil,
+                    cursors: model.cursors,
+                    onCursors: { model.cursors = $0 })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 StatusStrip()
                 MeasurementsTable()

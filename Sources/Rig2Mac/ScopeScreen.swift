@@ -88,8 +88,11 @@ struct ScopeScreen: View {
     var onTimeOffset: ((Double) -> Void)? = nil
     /// Called while a channel's 0 V marker is dragged; nil disables dragging.
     var onChannelOffset: ((Int, Double) -> Void)? = nil
+    var cursors = Cursors()
+    /// Called while a cursor line is dragged; nil makes the cursors read-only.
+    var onCursors: ((Cursors) -> Void)? = nil
 
-    private enum DragTarget: Equatable { case level, position, offset(Int) }
+    private enum DragTarget: Equatable { case level, position, offset(Int), cursor(Cursors.Line) }
 
     @State private var hover: CGPoint?
     @State private var dragging: DragTarget?
@@ -110,6 +113,14 @@ struct ScopeScreen: View {
                         .foregroundStyle(.white.opacity(0.55))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                if cursors.mode != .off, !waveforms.isEmpty {
+                    CursorReadout(cursors: cursors, waveforms: waveforms)
+                        .padding(.trailing, geo.size.width - g.plot.maxX + 6)
+                        .padding(.top, g.plot.minY + 6)
+                        .frame(maxWidth: .infinity, alignment: .topTrailing)
+                        .allowsHitTesting(false)
+                }
+                cursorHandles(g)
                 markerHandles(g)
             }
             .coordinateSpace(name: "screen")
@@ -142,6 +153,7 @@ struct ScopeScreen: View {
             traces.stroke(path, with: .color(.channel(ch)), lineWidth: 1.3)
         }
 
+        drawCursors(in: &ctx, g)
         drawMarkers(in: &ctx, g)
         drawDragGuide(in: &ctx, g)
 
@@ -283,6 +295,91 @@ struct ScopeScreen: View {
         }
     }
 
+    // MARK: - Cursors
+
+    private func cursorX(_ line: Cursors.Line, _ g: ScreenGeometry) -> CGFloat { g.x(time: cursors[line]) }
+    private func cursorY(_ line: Cursors.Line, _ g: ScreenGeometry) -> CGFloat {
+        g.y(volts: cursors[line], channel: cursors.source)
+    }
+
+    private func drawCursors(in ctx: inout GraphicsContext, _ g: ScreenGeometry) {
+        let p = g.plot
+        var layer = ctx
+        layer.clip(to: Path(p.insetBy(dx: -1, dy: -1)))
+        let style = StrokeStyle(lineWidth: 1, dash: [6, 3])
+        func tag(_ text: String, at point: CGPoint, _ color: Color) {
+            let r = CGRect(x: point.x - 8, y: point.y - 7, width: 16, height: 14)
+            layer.fill(Path(roundedRect: r, cornerRadius: 3), with: .color(color))
+            layer.draw(Text(text).font(.system(size: 10, weight: .bold)).foregroundColor(.black), at: point)
+        }
+        if cursors.mode.showsTime {
+            for (line, name) in [(Cursors.Line.timeA, "A"), (.timeB, "B")] {
+                let x = cursorX(line, g)
+                guard x >= p.minX - 1, x <= p.maxX + 1 else { continue }
+                var path = Path()
+                path.move(to: CGPoint(x: x, y: p.minY))
+                path.addLine(to: CGPoint(x: x, y: p.maxY))
+                layer.stroke(path, with: .color(.timeCursor), style: style)
+                tag(name, at: CGPoint(x: x, y: p.maxY - 9), .timeCursor)
+            }
+        }
+        if cursors.mode.showsVoltage {
+            let color = Color.channel(cursors.source)
+            for (line, name) in [(Cursors.Line.voltA, "A"), (.voltB, "B")] {
+                let y = cursorY(line, g)
+                guard y >= p.minY - 1, y <= p.maxY + 1 else { continue }
+                var path = Path()
+                path.move(to: CGPoint(x: p.minX, y: y))
+                path.addLine(to: CGPoint(x: p.maxX, y: y))
+                layer.stroke(path, with: .color(color), style: style)
+                tag(name, at: CGPoint(x: p.maxX - 30, y: y), color)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func cursorHandles(_ g: ScreenGeometry) -> some View {
+        if let onCursors {
+            if cursors.mode.showsTime {
+                ForEach([Cursors.Line.timeA, .timeB], id: \.self) { line in
+                    let x = cursorX(line, g)
+                    if x >= g.plot.minX - 1, x <= g.plot.maxX + 1 {
+                        handle(width: 10, height: g.plot.height, cursor: .resizeLeftRight)
+                            .position(x: x, y: g.plot.midY)
+                            .gesture(cursorDrag(line, g) { location in
+                                var c = cursors
+                                c[line] = g.time(x: min(g.plot.maxX, max(g.plot.minX, location.x)))
+                                onCursors(c)
+                            })
+                    }
+                }
+            }
+            if cursors.mode.showsVoltage {
+                ForEach([Cursors.Line.voltA, .voltB], id: \.self) { line in
+                    let y = cursorY(line, g)
+                    if y >= g.plot.minY - 1, y <= g.plot.maxY + 1 {
+                        handle(width: g.plot.width, height: 10, cursor: .resizeUpDown)
+                            .position(x: g.plot.midX, y: y)
+                            .gesture(cursorDrag(line, g) { location in
+                                var c = cursors
+                                c[line] = g.volts(y: min(g.plot.maxY, max(g.plot.minY, location.y)), channel: c.source)
+                                onCursors(c)
+                            })
+                    }
+                }
+            }
+        }
+    }
+
+    private func cursorDrag(_ line: Cursors.Line, _ g: ScreenGeometry, _ move: @escaping (CGPoint) -> Void) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .named("screen"))
+            .onChanged { value in
+                dragging = .cursor(line)
+                move(value.location)
+            }
+            .onEnded { _ in dragging = nil }
+    }
+
     /// Invisible hit area that shows a resize cursor on hover.
     private func handle(width: CGFloat, height: CGFloat, cursor: NSCursor) -> some View {
         Color.clear
@@ -302,6 +399,8 @@ struct ScopeScreen: View {
         let at: CGPoint
         var color = Color.trigger
         switch dragging {
+        case .cursor:
+            return // cursor values are always shown in the readout
         case .offset(let ch):
             let y = g.zeroY(channel: ch)
             line.move(to: CGPoint(x: p.minX, y: y))

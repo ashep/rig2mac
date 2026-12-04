@@ -12,6 +12,7 @@ struct ControlsPanel: View {
                 }
                 HorizontalControls()
                 TriggerControls()
+                CursorControls()
             }
             .padding(12)
             .disabled(!model.isConnected)

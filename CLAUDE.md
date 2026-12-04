@@ -36,7 +36,8 @@ Quit a running app before rebuilding: `osascript -e 'quit app "Rig2Mac"'`.
   - `Format.swift` — SI formatting (`SI.format`), 1-2-5 steps (`Steps125`).
 - `Sources/Rig2Mac` — SwiftUI app.
   - `ScopeModel.swift` — `@MainActor @Observable` model: connection, polling loop, command queue, CSV/PNG export.
-  - `ScopeScreen.swift` — `Canvas` display (12×8 grid, traces, markers, hover readout).
+  - `ScopeScreen.swift` — `Canvas` display (12×8 grid, traces, markers, cursors, hover readout) and drag handles.
+  - `Cursors.swift` — cursor state (`Cursors`, in seconds/volts, app-side only — the scope's own cursors are not used), the Cursors panel and the on-screen readout.
   - `ContentView.swift`, `ControlsPanel.swift`, `MeasurementsTable.swift`, `Rig2MacApp.swift`.
 - `Sources/rigolprobe` — CLI tool.
 - `Tests/selftest` — self-checks; add a check here when changing ScopeCore logic.
