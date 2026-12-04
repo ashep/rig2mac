@@ -38,8 +38,8 @@ Quit a running app before rebuilding: `osascript -e 'quit app "Rig2Mac"'`.
 - `Sources/Rig2Mac` — SwiftUI app.
   - `ScopeModel.swift` — `@MainActor @Observable` model: connection, polling loop, command queue, CSV/PNG export and image copy to the clipboard (`renderScreenPNG` is shared by both; `notice` shows a short confirmation in the status line).
   - `ScopeScreen.swift` — `Canvas` display (12×8 grid, traces, markers, cursors, hover readout) and drag handles.
-  - `ExportImage.swift` — the image for Save Image / Copy Image: `ScopeScreen` plus a scale legend, instrument and time; also `ChannelChip` and `TriggerSettings.summary`, shared with the status strip.
-  - `Cursors.swift` — cursor state (`Cursors`, in seconds/volts, app-side only — the scope's own cursors are not used), the Cursors panel and the on-screen readout.
+  - `ExportImage.swift` — the image for Save Image / Copy Image: `ScopeScreen` plus a scale legend, instrument and time; also `ChannelChip`, `TriggerSettings.summary` and `ChannelNames` (user-given channel names, app-side only; `label(ch)` gives "CH1 (Clock)"), shared with the rest of the UI.
+  - `Cursors.swift` — cursor state (`Cursors`, in seconds/volts, app-side only — the scope's own cursors are not used), the Cursors panel and the on-screen readout. Cursors are hidden while there are no waveforms.
   - `ContentView.swift`, `ControlsPanel.swift`, `MeasurementsTable.swift`, `Rig2MacApp.swift`.
 - `Sources/rigolprobe` — CLI tool.
 - `Tests/selftest` — self-checks; add a check here when changing ScopeCore logic.
@@ -52,6 +52,7 @@ Quit a running app before rebuilding: `osascript -e 'quit app "Rig2Mac"'`.
 - UI actions update `settings` optimistically and enqueue a SCPI command; a fresh settings read is skipped while commands are pending, so it does not overwrite the user's change.
 - Dragging the screen markers (`ScopeScreen.markerHandles`: channel 0 V flags, trigger level, trigger position) calls `setOffset` / `setTriggerLevel` / `setTimeOffset` on every mouse move (so does the Time/div slider with `setTimeScale`, over `ScopeModel.timeScales`, the 1-2-5 values from `Steps125.values`); these enqueue with `coalesce: true`, which replaces a queued command with the same header, so only the latest value is sent.
 - Single mode: `single()` remembers the previous sweep (`sweepBeforeSingle`) and sends `:SING`. `runStop()` in single mode, or choosing Auto/Normal in the Sweep picker, sends `:TRIG:SWE <previous>` then `:RUN`; a bare `:RUN` would just arm one more single capture. The demo scope behaves the same way (changing the sweep does not start a stopped acquisition).
+- Saved between launches (UserDefaults, `ScopeModel.load`/`save`, JSON): the host, `cursors` and `channelNames`. Scope settings are not saved — they are read from the scope.
 - `:AUT` is followed by a 4 s settle delay: the scope does not answer while autoscaling.
 - Connection generations (`generation`) make stale tasks harmless after disconnect/reconnect.
 

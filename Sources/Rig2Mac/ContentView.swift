@@ -13,7 +13,8 @@ struct ContentView: View {
                     onTimeOffset: model.isConnected ? { model.setTimeOffset($0) } : nil,
                     onChannelOffset: model.isConnected ? { model.setOffset($0, $1) } : nil,
                     cursors: model.cursors,
-                    onCursors: { model.cursors = $0 })
+                    onCursors: { model.cursors = $0 },
+                    names: model.channelNames)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 StatusStrip()
                 MeasurementsTable()
@@ -129,7 +130,7 @@ struct StatusStrip: View {
         let s = model.settings
         HStack(spacing: 8) {
             ForEach(1...ScopeSettings.channelCount, id: \.self) { ch in
-                ChannelChip(channel: ch, settings: s.channel(ch))
+                ChannelChip(channel: ch, settings: s.channel(ch), name: model.channelNames.name(ch))
             }
             Spacer(minLength: 8)
             Text("H \(SI.format(s.timeScale, "s", digits: 3))/div")

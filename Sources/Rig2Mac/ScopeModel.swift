@@ -34,7 +34,14 @@ final class ScopeModel {
     /// Short confirmation shown in the status line for a couple of seconds ("Image copied").
     private(set) var notice: String?
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
-    var cursors = Cursors()
+    /// Cursor mode, channel and positions; saved so they survive a restart.
+    var cursors: Cursors = ScopeModel.load("cursors") ?? Cursors() {
+        didSet { if cursors != oldValue { Self.save(cursors, "cursors") } }
+    }
+    /// Names the user gave the channels; saved so they survive a restart.
+    var channelNames: ChannelNames = ScopeModel.load("channelNames") ?? ChannelNames() {
+        didSet { if channelNames != oldValue { Self.save(channelNames, "channelNames") } }
+    }
 
     @ObservationIgnored private var device: (any ScopeDevice)?
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -302,6 +309,16 @@ final class ScopeModel {
         cursors.placeVoltage(settings)
     }
 
+    // MARK: - Saved preferences
+
+    private static func load<T: Decodable>(_ key: String) -> T? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+
+    private static func save<T: Encodable>(_ value: T, _ key: String) {
+        if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: key) }
+    }
+
     // MARK: - Export
 
     private var timestamp: String {
@@ -313,7 +330,7 @@ final class ScopeModel {
     func exportCSV() {
         let channels = waveforms.keys.sorted()
         guard let first = channels.first.flatMap({ waveforms[$0] }) else { return }
-        var text = "time_s," + channels.map { "CH\($0)_V" }.joined(separator: ",") + "\n"
+        var text = "time_s," + channels.map { Self.csvField("\(channelNames.label($0))_V") }.joined(separator: ",") + "\n"
         for i in first.samples.indices {
             var row = [String(format: "%.9e", first.time(at: i))]
             for ch in channels {
@@ -329,11 +346,17 @@ final class ScopeModel {
         try? text.write(to: url, atomically: true, encoding: .utf8)
     }
 
+    /// Quotes a CSV field when it contains a comma, quote or line break.
+    private static func csvField(_ text: String) -> String {
+        guard text.contains(where: { ",\"\n\r".contains($0) }) else { return text }
+        return "\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+    }
+
     /// The scope screen (traces, markers, cursors) with the scales, instrument and time below it,
     /// rendered at 2× as PNG.
     private func renderScreenPNG() -> (png: Data, tiff: Data?)? {
         let view = ExportImage(
-            settings: settings, waveforms: waveforms, cursors: cursors,
+            settings: settings, waveforms: waveforms, cursors: cursors, names: channelNames,
             instrument: identity.isEmpty ? "Rig2Mac" : identity, date: Date())
             .frame(width: 1200, height: 900)
         let renderer = ImageRenderer(content: view)

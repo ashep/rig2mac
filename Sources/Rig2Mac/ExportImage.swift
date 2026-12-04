@@ -11,14 +11,40 @@ extension TriggerSettings {
     }
 }
 
-/// "CH1 500.0 mV/div DC" in the channel color, framed like on the scope.
+/// Names the user gave the channels ("Clock", "VCC"). App-side only, saved in UserDefaults;
+/// shown next to "CH1" on the screen, in the status line, tables, cursor readout, image and CSV.
+struct ChannelNames: Equatable, Codable {
+    static let maxLength = 16
+    private var names = [String](repeating: "", count: ScopeSettings.channelCount)
+
+    subscript(channel: Int) -> String {
+        get { names.indices.contains(channel - 1) ? names[channel - 1] : "" }
+        set {
+            guard names.indices.contains(channel - 1) else { return }
+            names[channel - 1] = String(newValue.prefix(Self.maxLength))
+        }
+    }
+
+    /// The name without surrounding spaces; empty when the channel has no name.
+    func name(_ channel: Int) -> String { self[channel].trimmingCharacters(in: .whitespaces) }
+
+    /// "CH1 (Clock)", or "CH1" when the channel has no name.
+    func label(_ channel: Int) -> String {
+        let n = name(channel)
+        return n.isEmpty ? "CH\(channel)" : "CH\(channel) (\(n))"
+    }
+}
+
+/// "CH1 (Clock) 500.0 mV/div DC" in the channel color, framed like on the scope.
 struct ChannelChip: View {
     var channel: Int
     var settings: ChannelSettings
+    var name = ""
 
     var body: some View {
         HStack(spacing: 6) {
             Text("CH\(channel)").bold()
+            if !name.isEmpty { Text("(\(name))").lineLimit(1) }
             Text("\(SI.format(settings.scale, "V", digits: 3))/div")
             Text(settings.coupling).opacity(0.7)
         }
@@ -37,16 +63,17 @@ struct ExportImage: View {
     var settings: ScopeSettings
     var waveforms: [Int: Waveform]
     var cursors: Cursors
+    var names: ChannelNames
     var instrument: String
     var date: Date
 
     var body: some View {
         VStack(spacing: 10) {
-            ScopeScreen(settings: settings, waveforms: waveforms, placeholder: nil, cursors: cursors)
+            ScopeScreen(settings: settings, waveforms: waveforms, placeholder: nil, cursors: cursors, names: names)
             HStack(spacing: 8) {
                 ForEach(1...ScopeSettings.channelCount, id: \.self) { ch in
                     if settings.channel(ch).display {
-                        ChannelChip(channel: ch, settings: settings.channel(ch))
+                        ChannelChip(channel: ch, settings: settings.channel(ch), name: names.name(ch))
                     }
                 }
                 Spacer(minLength: 12)

@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Manual measurement cursors, kept in physical units (seconds and volts) so they stay on the
 /// signal when the scope is panned. Computed by the app; the scope's own cursors are not used.
-struct Cursors: Equatable {
-    enum Mode: String, CaseIterable, Identifiable {
+/// Saved in UserDefaults, so the cursors come back after a restart.
+struct Cursors: Equatable, Codable {
+    enum Mode: String, CaseIterable, Identifiable, Codable {
         case off = "Off", time = "Time", voltage = "Volts", both = "Both"
         var id: String { rawValue }
         var showsTime: Bool { self == .time || self == .both }
@@ -95,6 +96,7 @@ struct CursorControls: View {
 struct CursorReadout: View {
     var cursors: Cursors
     var waveforms: [Int: Waveform]
+    var names = ChannelNames()
 
     var body: some View {
         Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: 2) {
@@ -114,12 +116,12 @@ struct CursorReadout: View {
                 }
                 .foregroundStyle(Color.timeCursor)
                 ForEach(waveforms.keys.sorted(), id: \.self) { ch in
-                    row("CH\(ch)", waveforms[ch]?.value(atTime: cursors.timeA),
+                    row(names.label(ch), waveforms[ch]?.value(atTime: cursors.timeA),
                         waveforms[ch]?.value(atTime: cursors.timeB), unit: "V", color: .channel(ch))
                 }
             }
             if cursors.mode.showsVoltage {
-                row("CH\(cursors.source) ↕", cursors.voltA, cursors.voltB, unit: "V", color: .channel(cursors.source))
+                row("\(names.label(cursors.source)) ↕", cursors.voltA, cursors.voltB, unit: "V", color: .channel(cursors.source))
             }
         }
         .font(.system(size: 11, design: .monospaced))

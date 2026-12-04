@@ -37,7 +37,8 @@ struct MeasurementsTable: View {
                     GridRow {
                         Text("").gridColumnAlignment(.leading)
                         ForEach(channels, id: \.self) { ch in
-                            Text("CH\(ch)").bold().foregroundStyle(Color.channel(ch))
+                            Text(model.channelNames.label(ch)).bold().foregroundStyle(Color.channel(ch))
+                                .lineLimit(1)
                                 .frame(minWidth: 100, alignment: .trailing)
                         }
                     }

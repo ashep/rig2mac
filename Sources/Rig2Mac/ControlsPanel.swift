@@ -59,25 +59,38 @@ struct ChannelControls: View {
         let c = model.settings.channel(channel)
         GroupBox {
             VStack(spacing: 6) {
-                StepRow(
-                    title: "Volts/div", value: SI.format(c.scale, "V", digits: 3),
-                    minus: { model.stepScale(channel, up: false) },
-                    plus: { model.stepScale(channel, up: true) })
-                StepRow(
-                    title: "Offset", value: SI.format(c.offset, "V", digits: 3),
-                    minus: { model.nudgeOffset(channel, divisions: -0.5) },
-                    plus: { model.nudgeOffset(channel, divisions: 0.5) },
-                    reset: { model.setOffset(channel, 0) })
-                Picker("Coupling", selection: Binding(get: { c.coupling }, set: { model.setCoupling(channel, $0) })) {
-                    Text("DC").tag("DC")
-                    Text("AC").tag("AC")
-                    Text("GND").tag("GND")
+                HStack {
+                    Text("Name").foregroundStyle(.secondary)
+                    Spacer()
+                    TextField("e.g. Clock", text: Binding(
+                        get: { model.channelNames[channel] },
+                        set: { model.channelNames[channel] = $0 }))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 150)
+                        .help("Channel name, shown on the screen, in the measurements and in exports")
                 }
-                .pickerStyle(.segmented)
                 .controlSize(.small)
+                VStack(spacing: 6) {
+                    StepRow(
+                        title: "Volts/div", value: SI.format(c.scale, "V", digits: 3),
+                        minus: { model.stepScale(channel, up: false) },
+                        plus: { model.stepScale(channel, up: true) })
+                    StepRow(
+                        title: "Offset", value: SI.format(c.offset, "V", digits: 3),
+                        minus: { model.nudgeOffset(channel, divisions: -0.5) },
+                        plus: { model.nudgeOffset(channel, divisions: 0.5) },
+                        reset: { model.setOffset(channel, 0) })
+                    Picker("Coupling", selection: Binding(get: { c.coupling }, set: { model.setCoupling(channel, $0) })) {
+                        Text("DC").tag("DC")
+                        Text("AC").tag("AC")
+                        Text("GND").tag("GND")
+                    }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                }
+                .disabled(!c.display)
+                .opacity(c.display ? 1 : 0.5)
             }
-            .disabled(!c.display)
-            .opacity(c.display ? 1 : 0.5)
         } label: {
             Toggle(isOn: Binding(get: { c.display }, set: { model.setDisplay(channel, $0) })) {
                 HStack {

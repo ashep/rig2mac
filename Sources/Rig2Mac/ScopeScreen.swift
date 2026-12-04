@@ -91,6 +91,7 @@ struct ScopeScreen: View {
     var cursors = Cursors()
     /// Called while a cursor line is dragged; nil makes the cursors read-only.
     var onCursors: ((Cursors) -> Void)? = nil
+    var names = ChannelNames()
 
     private enum DragTarget: Equatable { case level, position, offset(Int), cursor(Cursors.Line) }
 
@@ -114,13 +115,13 @@ struct ScopeScreen: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 if cursors.mode != .off, !waveforms.isEmpty {
-                    CursorReadout(cursors: cursors, waveforms: waveforms)
+                    CursorReadout(cursors: cursors, waveforms: waveforms, names: names)
                         .padding(.trailing, geo.size.width - g.plot.maxX + 6)
                         .padding(.top, g.plot.minY + 6)
                         .frame(maxWidth: .infinity, alignment: .topTrailing)
                         .allowsHitTesting(false)
                 }
-                cursorHandles(g)
+                if !waveforms.isEmpty { cursorHandles(g) }
                 markerHandles(g)
             }
             .coordinateSpace(name: "screen")
@@ -153,7 +154,8 @@ struct ScopeScreen: View {
             traces.stroke(path, with: .color(.channel(ch)), lineWidth: 1.3)
         }
 
-        drawCursors(in: &ctx, g)
+        // Cursors measure the traces, so they are hidden while there is nothing on screen.
+        if !waveforms.isEmpty { drawCursors(in: &ctx, g) }
         drawMarkers(in: &ctx, g)
         drawDragGuide(in: &ctx, g)
 
@@ -210,6 +212,13 @@ struct ScopeScreen: View {
         for ch in 1...ScopeSettings.channelCount where settings.channel(ch).display {
             let y = g.zeroY(channel: ch)
             flag(in: &ctx, at: CGPoint(x: p.minX - 2, y: y), pointing: .right, color: .channel(ch), label: "\(ch)")
+            // The channel's name just above its 0 V level, like a label on the scope.
+            let name = names.name(ch)
+            if !name.isEmpty {
+                ctx.draw(
+                    Text(name).font(.system(size: 11, weight: .semibold)).foregroundColor(.channel(ch)),
+                    at: CGPoint(x: p.minX + 6, y: y - 3), anchor: .bottomLeading)
+            }
         }
         // Trigger level — marker on the right.
         if let y = g.triggerLevelY() {
@@ -261,7 +270,7 @@ struct ScopeScreen: View {
                                 }
                                 .onEnded { _ in dragging = nil }
                         )
-                        .help("Drag to change the CH\(ch) offset")
+                        .help("Drag to change the \(names.label(ch)) offset")
                 }
             }
         }
@@ -405,7 +414,7 @@ struct ScopeScreen: View {
             let y = g.zeroY(channel: ch)
             line.move(to: CGPoint(x: p.minX, y: y))
             line.addLine(to: CGPoint(x: p.maxX, y: y))
-            label = "CH\(ch) offset \(SI.format(settings.channel(ch).offset, "V", digits: 3))"
+            label = "\(names.label(ch)) offset \(SI.format(settings.channel(ch).offset, "V", digits: 3))"
             at = CGPoint(x: p.minX + 90, y: y < p.minY + 20 ? y + 12 : y - 12)
             color = .channel(ch)
         case .level:
@@ -435,7 +444,7 @@ struct ScopeScreen: View {
             Text("t = \(SI.format(t, "s"))").foregroundStyle(.white)
             ForEach(waveforms.keys.sorted(), id: \.self) { ch in
                 if let v = waveforms[ch]?.value(atTime: t) {
-                    Text("CH\(ch) = \(SI.format(v, "V"))").foregroundStyle(Color.channel(ch))
+                    Text("\(names.label(ch)) = \(SI.format(v, "V"))").foregroundStyle(Color.channel(ch))
                 }
             }
         }
