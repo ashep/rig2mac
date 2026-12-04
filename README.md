@@ -56,3 +56,7 @@ swift run rigolprobe 192.168.10.2
 - `Tests/selftest` — self-checks for the core logic: `swift run selftest`.
 
 Waveforms are read in `:WAV:MODE NORM`: 1200 on-screen points, one byte per point. Measurements are calculated by the app from these points. Accuracy is limited for edges shorter than a couple of sample intervals, so reduce time/div to measure them.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
