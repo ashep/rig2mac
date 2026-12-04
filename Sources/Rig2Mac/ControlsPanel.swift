@@ -98,10 +98,7 @@ struct HorizontalControls: View {
         let s = model.settings
         GroupBox {
             VStack(spacing: 6) {
-                StepRow(
-                    title: "Time/div", value: SI.format(s.timeScale, "s", digits: 3),
-                    minus: { model.stepTimebase(up: false) },
-                    plus: { model.stepTimebase(up: true) })
+                TimebaseSlider()
                 StepRow(
                     title: "Position", value: SI.format(s.timeOffset, "s", digits: 3),
                     minus: { model.nudgeTimeOffset(divisions: -1) },
@@ -110,6 +107,35 @@ struct HorizontalControls: View {
             }
         } label: {
             Text("Horizontal").bold()
+        }
+    }
+}
+
+/// Time/div as a slider over the 1-2-5 steps (log scale, one position per step).
+struct TimebaseSlider: View {
+    @Environment(ScopeModel.self) private var model
+
+    var body: some View {
+        let scales = ScopeModel.timeScales
+        let index = Binding<Double>(
+            get: { Double(Steps125.nearestIndex(of: model.settings.timeScale, in: scales)) },
+            set: { model.setTimeScale(scales[Int($0.rounded())]) })
+        VStack(spacing: 2) {
+            HStack {
+                Text("Time/div").foregroundStyle(.secondary)
+                Spacer()
+                Text(SI.format(model.settings.timeScale, "s", digits: 3))
+                    .monospacedDigit()
+            }
+            Slider(value: index, in: 0...Double(scales.count - 1), step: 1) {
+                EmptyView()
+            } minimumValueLabel: {
+                Text(SI.format(scales.first!, "s", digits: 1)).font(.caption2).foregroundStyle(.secondary)
+            } maximumValueLabel: {
+                Text(SI.format(scales.last!, "s", digits: 1)).font(.caption2).foregroundStyle(.secondary)
+            }
+            .controlSize(.small)
+            .disabled(!model.isConnected)
         }
     }
 }

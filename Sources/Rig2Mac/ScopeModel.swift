@@ -224,10 +224,14 @@ final class ScopeModel {
         enqueue(":CHAN\(ch):COUP \(coupling)")
     }
 
-    func stepTimebase(up: Bool) {
-        let value = Steps125.step(settings.timeScale, up: up, min: 5e-9, max: 50)
+    /// Time/div values the scope accepts in the main timebase (1-2-5 from 5 ns to 50 s).
+    static let timeScales = Steps125.values(from: 5e-9, to: 50)
+
+    /// Called on every slider move; coalesced so only the latest value is sent.
+    func setTimeScale(_ value: Double) {
+        guard value != settings.timeScale else { return }
         settings.timeScale = value
-        enqueue(":TIM:MAIN:SCAL \(SCPI.number(value))")
+        enqueue(":TIM:MAIN:SCAL \(SCPI.number(value))", coalesce: true)
     }
 
     func nudgeTimeOffset(divisions: Double) {

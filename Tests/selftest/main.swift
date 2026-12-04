@@ -77,6 +77,11 @@ check(Steps125.step(2, up: true, min: 0, max: 100) == 5, "125 up 2→5")
 check(abs(Steps125.step(5e-6, up: true, min: 0, max: 100) - 1e-5) < 1e-15, "125 up 5µ→10µ")
 check(Steps125.step(1, up: false, min: 0, max: 100) == 0.5, "125 down 1→0.5")
 check(Steps125.step(10, up: true, min: 0, max: 10) == 10, "125 clamps")
+let timebase = Steps125.values(from: 5e-9, to: 50)
+check(timebase.count == 31, "125 values 5ns…50s count")
+check(abs(timebase.first! - 5e-9) < 1e-18 && abs(timebase.last! - 50) < 1e-9, "125 values ends")
+check(Steps125.nearestIndex(of: 1e-3, in: timebase) == 16, "125 nearest 1ms")
+check(Steps125.nearestIndex(of: 1.9e-6, in: timebase) == 8, "125 nearest 1.9µs→2µs")
 
 // The demo scope returns triggered data.
 let demo = DemoScope()

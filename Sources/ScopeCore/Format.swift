@@ -41,4 +41,24 @@ public enum Steps125 {
             : candidates.last { $0 < value * 0.9999 }
         return Swift.min(upper, Swift.max(lower, next ?? value))
     }
+
+    /// All 1-2-5 values from `lower` to `upper` inclusive, ascending (5 ns…50 s gives 31 values).
+    public static func values(from lower: Double, to upper: Double) -> [Double] {
+        guard lower > 0, upper >= lower else { return [] }
+        var result: [Double] = []
+        for k in Int(floor(log10(lower)))...Int(ceil(log10(upper))) {
+            for m in [1.0, 2.0, 5.0] {
+                let v = m * pow(10, Double(k))
+                if v >= lower * 0.9999 && v <= upper * 1.0001 { result.append(v) }
+            }
+        }
+        return result
+    }
+
+    /// Index of the value closest to `value` on a log scale.
+    public static func nearestIndex(of value: Double, in values: [Double]) -> Int {
+        guard value > 0, !values.isEmpty else { return 0 }
+        let lv = log10(value)
+        return values.indices.min { abs(log10(values[$0]) - lv) < abs(log10(values[$1]) - lv) } ?? 0
+    }
 }
