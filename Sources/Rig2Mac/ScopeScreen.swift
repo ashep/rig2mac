@@ -47,6 +47,16 @@ struct ScreenGeometry {
         return Double((plot.midY - y) / divHeight) * c.scale - c.offset
     }
 
+    /// Channel offset that puts the channel's 0 V level at screen y.
+    func offset(zeroAt y: CGFloat, channel ch: Int) -> Double {
+        Double((plot.midY - y) / divHeight) * settings.channel(ch).scale
+    }
+
+    /// Where the channel's 0 V marker points (left edge), clamped to the plot.
+    func zeroY(channel ch: Int) -> CGFloat {
+        min(plot.maxY, max(plot.minY, y(volts: 0, channel: ch)))
+    }
+
     /// Horizontal offset that puts the trigger point (t = 0) at screen x.
     func timeOffset(triggerAt x: CGFloat) -> Double {
         -(Double((x - plot.minX) / divWidth) - ScopeSettings.horizontalDivisions / 2) * settings.timeScale
@@ -76,8 +86,10 @@ struct ScopeScreen: View {
     var onTriggerLevel: ((Double) -> Void)? = nil
     /// Called while the trigger position marker is dragged; nil disables dragging.
     var onTimeOffset: ((Double) -> Void)? = nil
+    /// Called while a channel's 0 V marker is dragged; nil disables dragging.
+    var onChannelOffset: ((Int, Double) -> Void)? = nil
 
-    private enum DragTarget { case level, position }
+    private enum DragTarget: Equatable { case level, position, offset(Int) }
 
     @State private var hover: CGPoint?
     @State private var dragging: DragTarget?
@@ -184,7 +196,7 @@ struct ScopeScreen: View {
         let p = g.plot
         // Each channel's 0 V level — marker on the left.
         for ch in 1...ScopeSettings.channelCount where settings.channel(ch).display {
-            let y = min(p.maxY, max(p.minY, g.y(volts: 0, channel: ch)))
+            let y = g.zeroY(channel: ch)
             flag(in: &ctx, at: CGPoint(x: p.minX - 2, y: y), pointing: .right, color: .channel(ch), label: "\(ch)")
         }
         // Trigger level — marker on the right.
@@ -223,6 +235,24 @@ struct ScopeScreen: View {
 
     @ViewBuilder
     private func markerHandles(_ g: ScreenGeometry) -> some View {
+        if let onChannelOffset {
+            ForEach(1...ScopeSettings.channelCount, id: \.self) { ch in
+                if settings.channel(ch).display {
+                    handle(width: 30, height: 22, cursor: .resizeUpDown)
+                        .position(x: g.plot.minX - 12, y: g.zeroY(channel: ch))
+                        .gesture(
+                            DragGesture(minimumDistance: 0, coordinateSpace: .named("screen"))
+                                .onChanged { value in
+                                    dragging = .offset(ch)
+                                    let y = min(g.plot.maxY, max(g.plot.minY, value.location.y))
+                                    onChannelOffset(ch, g.offset(zeroAt: y, channel: ch))
+                                }
+                                .onEnded { _ in dragging = nil }
+                        )
+                        .help("Drag to change the CH\(ch) offset")
+                }
+            }
+        }
         if let onTriggerLevel, let src = g.triggerChannel, let y = g.triggerLevelY() {
             handle(width: 30, height: 22, cursor: .resizeUpDown)
                 .position(x: g.plot.maxX + 12, y: y)
@@ -270,7 +300,15 @@ struct ScopeScreen: View {
         var line = Path()
         let label: String
         let at: CGPoint
+        var color = Color.trigger
         switch dragging {
+        case .offset(let ch):
+            let y = g.zeroY(channel: ch)
+            line.move(to: CGPoint(x: p.minX, y: y))
+            line.addLine(to: CGPoint(x: p.maxX, y: y))
+            label = "CH\(ch) offset \(SI.format(settings.channel(ch).offset, "V", digits: 3))"
+            at = CGPoint(x: p.minX + 90, y: y < p.minY + 20 ? y + 12 : y - 12)
+            color = .channel(ch)
         case .level:
             guard let y = g.triggerLevelY() else { return }
             line.move(to: CGPoint(x: p.minX, y: y))
@@ -284,9 +322,9 @@ struct ScopeScreen: View {
             label = "Position \(SI.format(settings.timeOffset, "s", digits: 3))"
             at = CGPoint(x: x > p.maxX - 120 ? x - 70 : x + 70, y: p.minY + 14)
         }
-        ctx.stroke(line, with: .color(.trigger), style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+        ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
         ctx.draw(
-            Text(label).font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(.trigger),
+            Text(label).font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(color),
             at: at)
     }
 

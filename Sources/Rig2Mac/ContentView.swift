@@ -10,7 +10,8 @@ struct ContentView: View {
                 ScopeScreen(
                     settings: model.settings, waveforms: model.waveforms, placeholder: placeholder,
                     onTriggerLevel: model.isConnected ? { model.setTriggerLevel($0) } : nil,
-                    onTimeOffset: model.isConnected ? { model.setTimeOffset($0) } : nil)
+                    onTimeOffset: model.isConnected ? { model.setTimeOffset($0) } : nil,
+                    onChannelOffset: model.isConnected ? { model.setOffset($0, $1) } : nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 StatusStrip()
                 MeasurementsTable()

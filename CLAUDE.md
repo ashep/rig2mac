@@ -46,7 +46,7 @@ Quit a running app before rebuilding: `osascript -e 'quit app "Rig2Mac"'`.
 
 - Polling loop in `ScopeModel.run`: send queued commands → read settings (on change or every 2 s) → `:TRIG:STAT?` → waveform of each displayed channel → recompute measurements. About 15–20 fps on LAN.
 - UI actions update `settings` optimistically and enqueue a SCPI command; a fresh settings read is skipped while commands are pending, so it does not overwrite the user's change.
-- Dragging the trigger markers (`ScopeScreen.markerHandles`) calls `setTriggerLevel` / `setTimeOffset` on every mouse move; these enqueue with `coalesce: true`, which replaces a queued command with the same header, so only the latest value is sent.
+- Dragging the screen markers (`ScopeScreen.markerHandles`: channel 0 V flags, trigger level, trigger position) calls `setOffset` / `setTriggerLevel` / `setTimeOffset` on every mouse move; these enqueue with `coalesce: true`, which replaces a queued command with the same header, so only the latest value is sent.
 - `:AUT` is followed by a 4 s settle delay: the scope does not answer while autoscaling.
 - Connection generations (`generation`) make stale tasks harmless after disconnect/reconnect.
 

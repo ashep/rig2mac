@@ -195,7 +195,7 @@ final class ScopeModel {
 
     func setOffset(_ ch: Int, _ value: Double) {
         settings.channels[ch - 1].offset = value
-        enqueue(":CHAN\(ch):OFFS \(SCPI.number(value))")
+        enqueue(":CHAN\(ch):OFFS \(SCPI.number(value))", coalesce: true)
     }
 
     func setCoupling(_ ch: Int, _ coupling: String) {
