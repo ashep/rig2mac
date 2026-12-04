@@ -1,3 +1,4 @@
+import AppKit
 import ScopeCore
 import SwiftUI
 
@@ -40,14 +41,46 @@ struct ScreenGeometry {
         let c = settings.channel(ch)
         return plot.midY - CGFloat((v + c.offset) / c.scale) * divHeight
     }
+
+    func volts(y: CGFloat, channel ch: Int) -> Double {
+        let c = settings.channel(ch)
+        return Double((plot.midY - y) / divHeight) * c.scale - c.offset
+    }
+
+    /// Horizontal offset that puts the trigger point (t = 0) at screen x.
+    func timeOffset(triggerAt x: CGFloat) -> Double {
+        -(Double((x - plot.minX) / divWidth) - ScopeSettings.horizontalDivisions / 2) * settings.timeScale
+    }
+
+    /// Source channel of the trigger, if it is an analog channel on screen.
+    var triggerChannel: Int? {
+        let src = settings.trigger.source
+        return (1...ScopeSettings.channelCount).contains(src) && settings.channel(src).display ? src : nil
+    }
+
+    /// Where the trigger level marker points (right edge), clamped to the plot.
+    func triggerLevelY() -> CGFloat? {
+        guard let src = triggerChannel else { return nil }
+        return min(plot.maxY, max(plot.minY, y(volts: settings.trigger.level, channel: src)))
+    }
+
+    /// Where the trigger position marker points (top edge), clamped to the plot.
+    var triggerX: CGFloat { min(plot.maxX, max(plot.minX, x(time: 0))) }
 }
 
 struct ScopeScreen: View {
     var settings: ScopeSettings
     var waveforms: [Int: Waveform]
     var placeholder: String?
+    /// Called while the trigger level marker is dragged; nil disables dragging.
+    var onTriggerLevel: ((Double) -> Void)? = nil
+    /// Called while the trigger position marker is dragged; nil disables dragging.
+    var onTimeOffset: ((Double) -> Void)? = nil
+
+    private enum DragTarget { case level, position }
 
     @State private var hover: CGPoint?
+    @State private var dragging: DragTarget?
 
     var body: some View {
         GeometryReader { geo in
@@ -65,7 +98,9 @@ struct ScopeScreen: View {
                         .foregroundStyle(.white.opacity(0.55))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                markerHandles(g)
             }
+            .coordinateSpace(name: "screen")
             .contentShape(Rectangle())
             .onContinuousHover { phase in
                 switch phase {
@@ -96,8 +131,9 @@ struct ScopeScreen: View {
         }
 
         drawMarkers(in: &ctx, g)
+        drawDragGuide(in: &ctx, g)
 
-        if let hover, g.plot.contains(hover) {
+        if dragging == nil, let hover, g.plot.contains(hover) {
             var cross = Path()
             cross.move(to: CGPoint(x: hover.x, y: g.plot.minY))
             cross.addLine(to: CGPoint(x: hover.x, y: g.plot.maxY))
@@ -152,13 +188,11 @@ struct ScopeScreen: View {
             flag(in: &ctx, at: CGPoint(x: p.minX - 2, y: y), pointing: .right, color: .channel(ch), label: "\(ch)")
         }
         // Trigger level — marker on the right.
-        let src = settings.trigger.source
-        if (1...4).contains(src), settings.channel(src).display {
-            let y = min(p.maxY, max(p.minY, g.y(volts: settings.trigger.level, channel: src)))
+        if let y = g.triggerLevelY() {
             flag(in: &ctx, at: CGPoint(x: p.maxX + 2, y: y), pointing: .left, color: .trigger, label: "T")
         }
         // Trigger point — marker at the top.
-        let tx = min(p.maxX, max(p.minX, g.x(time: 0)))
+        let tx = g.triggerX
         var tri = Path()
         tri.move(to: CGPoint(x: tx - 6, y: p.minY - 12))
         tri.addLine(to: CGPoint(x: tx + 6, y: p.minY - 12))
@@ -183,6 +217,77 @@ struct ScopeScreen: View {
         ctx.draw(
             Text(label).font(.system(size: 10, weight: .bold)).foregroundColor(.black),
             at: CGPoint(x: tip.x + s * (w + 6) / 2, y: tip.y))
+    }
+
+    // MARK: - Dragging the trigger markers
+
+    @ViewBuilder
+    private func markerHandles(_ g: ScreenGeometry) -> some View {
+        if let onTriggerLevel, let src = g.triggerChannel, let y = g.triggerLevelY() {
+            handle(width: 30, height: 22, cursor: .resizeUpDown)
+                .position(x: g.plot.maxX + 12, y: y)
+                .gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .named("screen"))
+                        .onChanged { value in
+                            dragging = .level
+                            let y = min(g.plot.maxY, max(g.plot.minY, value.location.y))
+                            onTriggerLevel(g.volts(y: y, channel: src))
+                        }
+                        .onEnded { _ in dragging = nil }
+                )
+                .help("Drag to change the trigger level")
+        }
+        if let onTimeOffset {
+            handle(width: 22, height: 22, cursor: .resizeLeftRight)
+                .position(x: g.triggerX, y: g.plot.minY - 7)
+                .gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .named("screen"))
+                        .onChanged { value in
+                            dragging = .position
+                            let x = min(g.plot.maxX, max(g.plot.minX, value.location.x))
+                            onTimeOffset(g.timeOffset(triggerAt: x))
+                        }
+                        .onEnded { _ in dragging = nil }
+                )
+                .help("Drag to move the trigger point horizontally")
+        }
+    }
+
+    /// Invisible hit area that shows a resize cursor on hover.
+    private func handle(width: CGFloat, height: CGFloat, cursor: NSCursor) -> some View {
+        Color.clear
+            .frame(width: width, height: height)
+            .contentShape(Rectangle())
+            .onHover { inside in
+                if inside { cursor.push() } else { NSCursor.pop() }
+            }
+    }
+
+    /// Guide line and value while a trigger marker is being dragged.
+    private func drawDragGuide(in ctx: inout GraphicsContext, _ g: ScreenGeometry) {
+        guard let dragging else { return }
+        let p = g.plot
+        var line = Path()
+        let label: String
+        let at: CGPoint
+        switch dragging {
+        case .level:
+            guard let y = g.triggerLevelY() else { return }
+            line.move(to: CGPoint(x: p.minX, y: y))
+            line.addLine(to: CGPoint(x: p.maxX, y: y))
+            label = "Trigger level \(SI.format(settings.trigger.level, "V", digits: 3))"
+            at = CGPoint(x: p.maxX - 90, y: y < p.minY + 20 ? y + 12 : y - 12)
+        case .position:
+            let x = g.triggerX
+            line.move(to: CGPoint(x: x, y: p.minY))
+            line.addLine(to: CGPoint(x: x, y: p.maxY))
+            label = "Position \(SI.format(settings.timeOffset, "s", digits: 3))"
+            at = CGPoint(x: x > p.maxX - 120 ? x - 70 : x + 70, y: p.minY + 14)
+        }
+        ctx.stroke(line, with: .color(.trigger), style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+        ctx.draw(
+            Text(label).font(.system(size: 11, weight: .semibold, design: .monospaced)).foregroundColor(.trigger),
+            at: at)
     }
 
     // MARK: - Cursor

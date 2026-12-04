@@ -7,7 +7,10 @@ struct ContentView: View {
     var body: some View {
         HStack(spacing: 0) {
             VStack(spacing: 10) {
-                ScopeScreen(settings: model.settings, waveforms: model.waveforms, placeholder: placeholder)
+                ScopeScreen(
+                    settings: model.settings, waveforms: model.waveforms, placeholder: placeholder,
+                    onTriggerLevel: model.isConnected ? { model.setTriggerLevel($0) } : nil,
+                    onTimeOffset: model.isConnected ? { model.setTimeOffset($0) } : nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 StatusStrip()
                 MeasurementsTable()

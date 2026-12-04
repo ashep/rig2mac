@@ -8,6 +8,7 @@ A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS10
 
 - LAN connection (SCPI over TCP port 5555), no drivers or NI-VISA needed.
 - 12×8 division display in Rigol colors, refreshing at about 15–20 frames per second. Markers for each channel's 0 V level, the trigger level, and the trigger point.
+- Drag the trigger markers with the mouse: the **T** flag on the right sets the trigger level, the triangle at the top moves the trigger point horizontally.
 - A mouse-hover cursor shows the time and the voltage of every channel at that point.
 - Measurements for each enabled channel: frequency, period, Vpp, amplitude, Vmax, Vmin, mean, RMS, duty cycle, 10–90 % rise and fall time.
 - Control: channel on/off, volts/div, offset, DC/AC/GND coupling, time/div, horizontal position, trigger (source, slope, level, sweep, 50 %), Run/Stop, Single, AUTO.

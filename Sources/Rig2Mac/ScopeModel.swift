@@ -155,9 +155,19 @@ final class ScopeModel {
         }
     }
 
-    private func enqueue(_ text: String, settle: Duration = .zero) {
+    /// Queues a command for the polling loop. With `coalesce`, a queued command with the same
+    /// header is replaced instead of appended, so dragging a marker sends only the latest value.
+    private func enqueue(_ text: String, settle: Duration = .zero, coalesce: Bool = false) {
         guard isConnected else { return }
-        pending.append(PendingCommand(text: text, settle: settle))
+        let command = PendingCommand(text: text, settle: settle)
+        if coalesce {
+            let header = text.split(separator: " ").first
+            if let i = pending.lastIndex(where: { $0.text.split(separator: " ").first == header }) {
+                pending[i] = command
+                return
+            }
+        }
+        pending.append(command)
     }
 
     // MARK: - Controls
@@ -205,7 +215,7 @@ final class ScopeModel {
 
     func setTimeOffset(_ value: Double) {
         settings.timeOffset = value
-        enqueue(":TIM:MAIN:OFFS \(SCPI.number(value))")
+        enqueue(":TIM:MAIN:OFFS \(SCPI.number(value))", coalesce: true)
     }
 
     func setTriggerSource(_ ch: Int) {
@@ -221,7 +231,7 @@ final class ScopeModel {
 
     func setTriggerLevel(_ value: Double) {
         settings.trigger.level = value
-        enqueue(":TRIG:EDGE:LEV \(SCPI.number(value))")
+        enqueue(":TRIG:EDGE:LEV \(SCPI.number(value))", coalesce: true)
     }
 
     /// Sets the trigger level to the middle of the source signal.
