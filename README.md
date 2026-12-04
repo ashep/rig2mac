@@ -2,6 +2,8 @@
 
 A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS1000Z series models) on your Mac's screen: waveforms of all channels, signal measurements, scope control, and data export.
 
+![Rig2Mac in demo mode: three channels, measurements and controls](docs/screenshot.png)
+
 ## Features
 
 - LAN connection (SCPI over TCP port 5555), no drivers or NI-VISA needed.
