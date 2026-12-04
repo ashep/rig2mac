@@ -1,0 +1,58 @@
+# Rig2Mac
+
+A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS1000Z series models) on your Mac's screen: waveforms of all channels, signal measurements, scope control, and data export.
+
+## Features
+
+- LAN connection (SCPI over TCP port 5555), no drivers or NI-VISA needed.
+- 12×8 division display in Rigol colors, refreshing at about 15–20 frames per second. Markers for each channel's 0 V level, the trigger level, and the trigger point.
+- A mouse-hover cursor shows the time and the voltage of every channel at that point.
+- Measurements for each enabled channel: frequency, period, Vpp, amplitude, Vmax, Vmin, mean, RMS, duty cycle, 10–90 % rise and fall time.
+- Control: channel on/off, volts/div, offset, DC/AC/GND coupling, time/div, horizontal position, trigger (source, slope, level, sweep, 50 %), Run/Stop, Single, AUTO.
+- Export: data as CSV (⌘E), screen image as PNG (⇧⌘E).
+- Demo mode: a simulated scope, so you can try the app without hardware.
+
+## Building
+
+Only the Command Line Tools are needed (no Xcode), macOS 14 or later.
+
+```bash
+./scripts/build-app.sh
+```
+
+```bash
+open build/Rig2Mac.app
+```
+
+The first time you connect, macOS asks for permission to access the local network. Allow it.
+
+## Connecting the scope
+
+### Through a router
+
+1. Connect the scope to the same network as the Mac.
+2. On the scope, open **Utility → IO Setting → LAN Conf.** Turn on DHCP or set the IP address manually. The address is shown on the same screen.
+3. In the app, enter the IP address and click **Connect**.
+
+### Directly with an Ethernet cable
+
+No router is needed. Connect the cable from the scope straight to the Mac. A USB/USB-C to Ethernet adapter works too. Without a router nothing hands out addresses, so set them manually:
+
+- **On the Mac:** System Settings → Network → Ethernet → Details → TCP/IP. Set Configure IPv4 to **Manually**, IP address `192.168.10.1`, subnet mask `255.255.255.0`, and leave Router empty.
+- **On the scope:** Utility → IO Setting → LAN Conf. Turn DHCP and AutoIP off and Static IP on. Set IP `192.168.10.2` and subnet mask `255.255.255.0`, then press **Apply**. To edit a field, press the soft key next to its label (for example **Subnet Mask**). The knob only moves between the parts of the field being edited.
+- **In Rig2Mac:** enter `192.168.10.2` and click **Connect**.
+
+### Checking the connection from the terminal
+
+```bash
+swift run rigolprobe 192.168.10.2
+```
+
+## Project layout
+
+- `Sources/ScopeCore` — SCPI over TCP, waveform parsing (`:WAV:PRE?`, `:WAV:DATA?`), measurements, and the demo scope.
+- `Sources/Rig2Mac` — the SwiftUI interface.
+- `Sources/rigolprobe` — a command-line connection check.
+- `Tests/selftest` — self-checks for the core logic: `swift run selftest`.
+
+Waveforms are read in `:WAV:MODE NORM`: 1200 on-screen points, one byte per point. Measurements are calculated by the app from these points. Accuracy is limited for edges shorter than a couple of sample intervals, so reduce time/div to measure them.
