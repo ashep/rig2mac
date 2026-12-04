@@ -1,6 +1,6 @@
 # Rig2Mac
 
-<img src="docs/icon.png" alt="Rig2Mac icon" width="128">
+<p align="center"><img src="docs/icon.png" alt="Rig2Mac icon" width="128"></p>
 
 A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS1000Z series models) on your Mac's screen: waveforms of all channels, signal measurements, scope control, and data export.
 
