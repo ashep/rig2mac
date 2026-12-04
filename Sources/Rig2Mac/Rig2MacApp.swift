@@ -30,6 +30,9 @@ struct Rig2MacApp: App {
                 Button("Save Image (PNG)…") { model.exportPNG() }
                     .keyboardShortcut("e", modifiers: [.command, .shift])
                     .disabled(model.waveforms.isEmpty)
+                Button("Copy Image") { model.copyImage() }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(model.waveforms.isEmpty)
                 Divider()
                 Button("Disconnect") { model.disconnect() }
                     .disabled(!model.isActive)

@@ -36,8 +36,9 @@ Quit a running app before rebuilding: `osascript -e 'quit app "Rig2Mac"'`.
   - `Measurements.swift` — measurements computed locally from waveform samples.
   - `Format.swift` — SI formatting (`SI.format`), 1-2-5 steps (`Steps125`).
 - `Sources/Rig2Mac` — SwiftUI app.
-  - `ScopeModel.swift` — `@MainActor @Observable` model: connection, polling loop, command queue, CSV/PNG export.
+  - `ScopeModel.swift` — `@MainActor @Observable` model: connection, polling loop, command queue, CSV/PNG export and image copy to the clipboard (`renderScreenPNG` is shared by both; `notice` shows a short confirmation in the status line).
   - `ScopeScreen.swift` — `Canvas` display (12×8 grid, traces, markers, cursors, hover readout) and drag handles.
+  - `ExportImage.swift` — the image for Save Image / Copy Image: `ScopeScreen` plus a scale legend, instrument and time; also `ChannelChip` and `TriggerSettings.summary`, shared with the status strip.
   - `Cursors.swift` — cursor state (`Cursors`, in seconds/volts, app-side only — the scope's own cursors are not used), the Cursors panel and the on-screen readout.
   - `ContentView.swift`, `ControlsPanel.swift`, `MeasurementsTable.swift`, `Rig2MacApp.swift`.
 - `Sources/rigolprobe` — CLI tool.

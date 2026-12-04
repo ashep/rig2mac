@@ -31,6 +31,9 @@ final class ScopeModel {
     private(set) var waveforms: [Int: Waveform] = [:]
     private(set) var measurements: [Int: Measurements] = [:]
     private(set) var framesPerSecond = 0.0
+    /// Short confirmation shown in the status line for a couple of seconds ("Image copied").
+    private(set) var notice: String?
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
     var cursors = Cursors()
 
     @ObservationIgnored private var device: (any ScopeDevice)?
@@ -322,14 +325,44 @@ final class ScopeModel {
         try? text.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    func exportPNG() {
-        let view = ScopeScreen(settings: settings, waveforms: waveforms, placeholder: nil, cursors: cursors)
-            .frame(width: 1200, height: 820)
+    /// The scope screen (traces, markers, cursors) with the scales, instrument and time below it,
+    /// rendered at 2× as PNG.
+    private func renderScreenPNG() -> (png: Data, tiff: Data?)? {
+        let view = ExportImage(
+            settings: settings, waveforms: waveforms, cursors: cursors,
+            instrument: identity.isEmpty ? "Rig2Mac" : identity, date: Date())
+            .frame(width: 1200, height: 900)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
-        guard let cg = renderer.cgImage,
-              let data = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])
-        else { return }
+        guard let cg = renderer.cgImage else { return nil }
+        let rep = NSBitmapImageRep(cgImage: cg)
+        guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
+        return (png, rep.tiffRepresentation)
+    }
+
+    /// Puts the screen image on the clipboard as PNG (plus TIFF for apps that only read TIFF).
+    func copyImage() {
+        guard let image = renderScreenPNG() else { return }
+        let item = NSPasteboardItem()
+        item.setData(image.png, forType: .png)
+        if let tiff = image.tiff { item.setData(tiff, forType: .tiff) }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.writeObjects([item])
+        showNotice("Image copied")
+    }
+
+    private func showNotice(_ text: String) {
+        notice = text
+        noticeTask?.cancel()
+        noticeTask = Task {
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { notice = nil }
+        }
+    }
+
+    func exportPNG() {
+        guard let data = renderScreenPNG()?.png else { return }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = "rigol_\(timestamp).png"

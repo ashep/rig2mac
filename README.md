@@ -18,7 +18,7 @@ A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS10
 - Measurements for each enabled channel: frequency, period, Vpp, amplitude, Vmax, Vmin, mean, RMS, duty cycle, 10–90 % rise and fall time.
 - Control: channel on/off, volts/div, offset, DC/AC/GND coupling, time/div, horizontal position, trigger (source, slope, level, sweep, 50 %), Run/Stop, Single, AUTO.
 - Single capture: **Single** (⌘T) captures one frame and stops; press it again for the next frame. **Run** (⌘R) returns to continuous capture in the sweep mode used before Single (Auto or Normal). The current sweep mode is shown in the status line under the screen.
-- Export: data as CSV (⌘E), screen image as PNG (⇧⌘E).
+- Export: data as CSV (⌘E), screen image as PNG (⇧⌘E), or copy the screen image to the clipboard (⇧⌘C) to paste it straight into a chat, document or editor. The image includes the scales below the screen (volts/div of each shown channel, time/div, position, trigger), the instrument and the capture time, so it can be read on its own.
 - Demo mode: a simulated scope, so you can try the app without hardware.
 
 ## Building

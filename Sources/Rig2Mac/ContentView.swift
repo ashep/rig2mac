@@ -81,6 +81,8 @@ struct ConnectionToolbar: ToolbarContent {
             Menu("Save", systemImage: "square.and.arrow.down") {
                 Button("Data (CSV)…") { model.exportCSV() }
                 Button("Image (PNG)…") { model.exportPNG() }
+                Divider()
+                Button("Copy Image to Clipboard") { model.copyImage() }
             }
             .disabled(model.waveforms.isEmpty)
         }
@@ -127,23 +129,18 @@ struct StatusStrip: View {
         let s = model.settings
         HStack(spacing: 8) {
             ForEach(1...ScopeSettings.channelCount, id: \.self) { ch in
-                let c = s.channel(ch)
-                HStack(spacing: 6) {
-                    Text("CH\(ch)").bold()
-                    Text("\(SI.format(c.scale, "V", digits: 3))/div")
-                    Text(c.coupling).foregroundStyle(.secondary)
-                }
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(c.display ? Color.channel(ch) : .secondary)
-                .padding(.horizontal, 8).padding(.vertical, 4)
-                .overlay(RoundedRectangle(cornerRadius: 5).stroke(c.display ? Color.channel(ch) : .secondary.opacity(0.4)))
-                .opacity(c.display ? 1 : 0.5)
+                ChannelChip(channel: ch, settings: s.channel(ch))
             }
             Spacer(minLength: 8)
             Text("H \(SI.format(s.timeScale, "s", digits: 3))/div")
             Text("▸ \(SI.format(s.timeOffset, "s", digits: 3))").foregroundStyle(.secondary)
             TriggerBadge(status: model.triggerStatus)
-            Text(triggerText(s.trigger)).foregroundStyle(Color.trigger)
+            Text(s.trigger.summary).foregroundStyle(Color.trigger)
+            if let notice = model.notice {
+                Label(notice, systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .transition(.opacity)
+            }
             if model.isConnected {
                 Text(String(format: "%.0f fps", model.framesPerSecond))
                     .foregroundStyle(.tertiary)
@@ -151,13 +148,6 @@ struct StatusStrip: View {
             }
         }
         .font(.system(size: 12, design: .monospaced))
-    }
-
-    private func triggerText(_ t: TriggerSettings) -> String {
-        let slope = ["POS": "↑", "NEG": "↓", "RFAL": "↕"][t.slope] ?? t.slope
-        let src = t.source > 0 ? "CH\(t.source)" : "—"
-        let sweep = ["AUTO": "Auto", "NORM": "Normal", "SING": "Single"][t.sweep] ?? t.sweep
-        return "T \(src) \(slope) \(SI.format(t.level, "V", digits: 3)) \(sweep)"
     }
 }
 
