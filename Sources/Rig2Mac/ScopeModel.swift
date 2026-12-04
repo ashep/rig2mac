@@ -38,10 +38,13 @@ final class ScopeModel {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pending: [PendingCommand] = []
     @ObservationIgnored private var settingsDirty = true
+    /// Sweep mode to return to when leaving single mode.
+    @ObservationIgnored private var sweepBeforeSingle = "AUTO"
 
     var isActive: Bool { link == .connecting || link == .connected }
     var isConnected: Bool { link == .connected }
     var isRunning: Bool { triggerStatus != .stopped }
+    var isSingleMode: Bool { settings.trigger.sweep == "SING" }
 
     /// Short model name from *IDN?: "DS1104Z".
     var modelName: String {
@@ -173,8 +176,22 @@ final class ScopeModel {
 
     // MARK: - Controls
 
-    func runStop() { enqueue(isRunning ? ":STOP" : ":RUN") }
-    func single() { enqueue(":SING") }
+    /// Stops a running scope, or starts continuous capture. In single mode the scope would
+    /// capture one more frame and stop again, so Run first returns to the previous sweep mode.
+    func runStop() {
+        if isRunning {
+            enqueue(":STOP")
+            return
+        }
+        if isSingleMode { setSweep(sweepBeforeSingle) } else { enqueue(":RUN") }
+    }
+
+    /// Arms the scope for one capture; it stops after the next trigger. Press again for the next frame.
+    func single() {
+        if !isSingleMode { sweepBeforeSingle = settings.trigger.sweep }
+        settings.trigger.sweep = "SING"
+        enqueue(":SING")
+    }
     func autoScale() { enqueue(":AUT", settle: .seconds(4)) }
 
     func setDisplay(_ ch: Int, _ on: Bool) {
@@ -248,8 +265,15 @@ final class ScopeModel {
     }
 
     func setSweep(_ sweep: String) {
+        if sweep == "SING" {
+            single()
+            return
+        }
+        let leavingSingle = isSingleMode
         settings.trigger.sweep = sweep
         enqueue(":TRIG:SWE \(sweep)")
+        // After a single capture the scope is stopped; leaving single mode means "capture continuously".
+        if leavingSingle { enqueue(":RUN") }
     }
 
     // MARK: - Cursors

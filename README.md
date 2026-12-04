@@ -1,5 +1,7 @@
 # Rig2Mac
 
+<img src="docs/icon.png" alt="Rig2Mac icon" width="128">
+
 A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS1000Z series models) on your Mac's screen: waveforms of all channels, signal measurements, scope control, and data export.
 
 ![Rig2Mac in demo mode: three channels, time and voltage cursors with readout, measurements and controls](docs/screenshot.png)
@@ -15,6 +17,7 @@ A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS10
 - A mouse-hover cursor shows the time and the voltage of every channel at that point.
 - Measurements for each enabled channel: frequency, period, Vpp, amplitude, Vmax, Vmin, mean, RMS, duty cycle, 10–90 % rise and fall time.
 - Control: channel on/off, volts/div, offset, DC/AC/GND coupling, time/div, horizontal position, trigger (source, slope, level, sweep, 50 %), Run/Stop, Single, AUTO.
+- Single capture: **Single** (⌘T) captures one frame and stops; press it again for the next frame. **Run** (⌘R) returns to continuous capture in the sweep mode used before Single (Auto or Normal). The current sweep mode is shown in the status line under the screen.
 - Export: data as CSV (⌘E), screen image as PNG (⇧⌘E).
 - Demo mode: a simulated scope, so you can try the app without hardware.
 
@@ -60,6 +63,8 @@ swift run rigolprobe 192.168.10.2
 - `Sources/Rig2Mac` — the SwiftUI interface.
 - `Sources/rigolprobe` — a command-line connection check.
 - `Tests/selftest` — self-checks for the core logic: `swift run selftest`.
+- `scripts/build-app.sh` — builds `build/Rig2Mac.app`.
+- `scripts/make-icon.swift` — draws the app icon and writes `Resources/AppIcon.icns` and `docs/icon.png`: `swift scripts/make-icon.swift`.
 
 Waveforms are read in `:WAV:MODE NORM`: 1200 on-screen points, one byte per point. Measurements are calculated by the app from these points. Accuracy is limited for edges shorter than a couple of sample intervals, so reduce time/div to measure them.
 

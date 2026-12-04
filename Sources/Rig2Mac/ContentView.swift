@@ -64,11 +64,20 @@ struct ConnectionToolbar: ToolbarContent {
             Button(model.isRunning ? "Stop" : "Run", systemImage: model.isRunning ? "stop.fill" : "play.fill") {
                 model.runStop()
             }
-            .help("Run/Stop (⌘R)")
+            .labelStyle(.titleAndIcon)
+            .help(model.isSingleMode && !model.isRunning
+                  ? "Return to continuous capture (⌘R)"
+                  : "Run/Stop (⌘R)")
+            .disabled(!model.isConnected)
             Button("Single", systemImage: "1.circle") { model.single() }
-                .help("Single (⌘T)")
+                .labelStyle(.titleAndIcon)
+                .foregroundStyle(model.isSingleMode ? Color.orange : Color.primary)
+                .help("Capture one frame and stop (⌘T). Press again for the next frame; Run returns to continuous capture.")
+                .disabled(!model.isConnected)
             Button("Auto", systemImage: "wand.and.stars") { model.autoScale() }
+                .labelStyle(.titleAndIcon)
                 .help("Auto scale (AUTO)")
+                .disabled(!model.isConnected)
             Menu("Save", systemImage: "square.and.arrow.down") {
                 Button("Data (CSV)…") { model.exportCSV() }
                 Button("Image (PNG)…") { model.exportPNG() }
@@ -147,7 +156,8 @@ struct StatusStrip: View {
     private func triggerText(_ t: TriggerSettings) -> String {
         let slope = ["POS": "↑", "NEG": "↓", "RFAL": "↕"][t.slope] ?? t.slope
         let src = t.source > 0 ? "CH\(t.source)" : "—"
-        return "T \(src) \(slope) \(SI.format(t.level, "V", digits: 3))"
+        let sweep = ["AUTO": "Auto", "NORM": "Normal", "SING": "Single"][t.sweep] ?? t.sweep
+        return "T \(src) \(slope) \(SI.format(t.level, "V", digits: 3)) \(sweep)"
     }
 }
 

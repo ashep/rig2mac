@@ -159,8 +159,8 @@ public actor DemoScope: ScopeDevice {
         case ":TRIG:EDGE:LEV": if let number { settings.trigger.level = number }
         case ":TRIG:EDGE:SLOP": settings.trigger.slope = arg
         case ":TRIG:SWE":
+            // Like the real scope, changing the sweep does not start a stopped acquisition.
             settings.trigger.sweep = arg
-            if arg != "SING" { running = true }
         default:
             if head.hasPrefix(":CHAN"), let n = Int(String(head.dropFirst(5).prefix(1))), (1...4).contains(n) {
                 let field = head.dropFirst(7)
