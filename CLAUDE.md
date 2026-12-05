@@ -18,7 +18,8 @@ Rig2Mac is a native macOS app (Swift/SwiftUI) that connects to a Rigol DS1104Z o
 ```bash
 swift build                       # debug build of everything
 swift run selftest                # core logic self-checks; must print "All checks passed"
-./scripts/build-app.sh            # release build → build/Rig2Mac.app (ad-hoc signed)
+./scripts/build-app.sh            # release build → build/Rig2Mac.app (ad-hoc signed), host arch only
+./scripts/make-release.sh         # universal (arm64 + x86_64) build → build/Rig2Mac-<version>.zip
 open build/Rig2Mac.app
 swift run rigolprobe <ip|demo>    # CLI connection check: IDN, settings, waveforms, measurements
 swift scripts/make-icon.swift     # redraw the icon → Resources/AppIcon.icns, docs/icon.png
@@ -64,6 +65,13 @@ Quit a running app before rebuilding: `osascript -e 'quit app "Rig2Mac"'`.
 - `:WAV:DATA?` returns `#9<9-digit length><data>\n`; the trailing `\n` must be skipped before the next reply (`expectTerminator`).
 - Screen: 12 horizontal and 8 vertical divisions; 25 codes per division vertically.
 - Only fetch waveforms for displayed channels.
+
+## Releases
+
+- Distributed as a zip on GitHub Releases, ad-hoc signed (no Developer ID, not notarized): users allow it once in Privacy & Security → Open Anyway (README "Installing").
+- arm64 is cross-compiled on this Intel Mac with `swift build --triple arm64-apple-macosx14.0` and merged with `lipo`; the arm64 slice cannot be run here.
+- To release: bump `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, commit, run `./scripts/make-release.sh`, then `gh release create v<version> build/Rig2Mac-<version>.zip` with notes. Ask the user before publishing.
+- Keep the bundle id `local.rig2mac`: changing it would lose users' saved settings (host, channel names, cursors).
 
 ## Verifying changes
 

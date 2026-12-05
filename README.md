@@ -22,6 +22,20 @@ A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS10
 - Export: data as CSV (⌘E), screen image as PNG (⇧⌘E), or copy the screen image to the clipboard (⇧⌘C) to paste it straight into a chat, document or editor. The image includes the scales below the screen (volts/div of each shown channel, time/div, position, trigger), the instrument and the capture time, so it can be read on its own.
 - Demo mode: a simulated scope, so you can try the app without hardware.
 
+## Installing
+
+1. Download `Rig2Mac-<version>.zip` from [Releases](https://github.com/ashep/rig2mac/releases/latest) and unzip it. The app runs on Apple Silicon and Intel Macs, macOS 14 or later.
+2. Move `Rig2Mac.app` to the Applications folder.
+3. Open it. The app is not signed with an Apple Developer ID, so the first time macOS says it cannot verify the app. Click **Done**, then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the Rig2Mac message. Confirm with your password. After that the app opens normally.
+
+   Or, in the Terminal:
+
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Rig2Mac.app
+   ```
+
+4. When you first connect, macOS asks for permission to access the local network. Allow it.
+
 ## Building
 
 Only the Command Line Tools are needed (no Xcode), macOS 14 or later.
@@ -33,6 +47,8 @@ Only the Command Line Tools are needed (no Xcode), macOS 14 or later.
 ```bash
 open build/Rig2Mac.app
 ```
+
+`./scripts/make-release.sh` builds a universal app (Apple Silicon and Intel) and zips it as `build/Rig2Mac-<version>.zip` for a GitHub release; the version is taken from `Resources/Info.plist`.
 
 The first time you connect, macOS asks for permission to access the local network. Allow it.
 
@@ -64,7 +80,8 @@ swift run rigolprobe 192.168.10.2
 - `Sources/Rig2Mac` — the SwiftUI interface.
 - `Sources/rigolprobe` — a command-line connection check.
 - `Tests/selftest` — self-checks for the core logic: `swift run selftest`.
-- `scripts/build-app.sh` — builds `build/Rig2Mac.app`.
+- `scripts/build-app.sh` — builds `build/Rig2Mac.app` (`UNIVERSAL=1` for arm64 + x86_64).
+- `scripts/make-release.sh` — universal build zipped for a release.
 - `scripts/make-icon.swift` — draws the app icon and writes `Resources/AppIcon.icns` and `docs/icon.png`: `swift scripts/make-icon.swift`.
 
 Waveforms are read in `:WAV:MODE NORM`: 1200 on-screen points, one byte per point. Measurements are calculated by the app from these points. Accuracy is limited for edges shorter than a couple of sample intervals, so reduce time/div to measure them.
