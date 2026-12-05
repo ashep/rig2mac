@@ -4,6 +4,8 @@
 
 A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS1000Z series models) on your Mac's screen: waveforms of all channels, signal measurements, scope control, and data export.
 
+**[Download the latest release](https://github.com/ashep/rig2mac/releases/latest)**: Apple Silicon and Intel, macOS 14 or later. See [Installing](#installing) for the first launch.
+
 ![Rig2Mac in demo mode: three named channels, time and voltage cursors with readout, measurements and controls](docs/screenshot.png)
 
 *Demo mode: three channels with user-given names, time and voltage cursors with their readout (top right), trigger and channel markers, measurements for every channel, and the control panel.*
