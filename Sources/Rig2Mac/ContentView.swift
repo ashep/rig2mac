@@ -25,7 +25,9 @@ struct ContentView: View {
                 .frame(width: 300)
         }
         .toolbar { ConnectionToolbar() }
-        .navigationTitle(model.isConnected ? "Rig2Mac — \(model.modelName)" : "Rig2Mac")
+        // No title in the toolbar: the connection badge already names the instrument.
+        // An empty title (rather than removing it) keeps Run/Single/Auto/Save on the right.
+        .navigationTitle("")
     }
 
     private var placeholder: String? {
@@ -54,9 +56,13 @@ struct ConnectionToolbar: ToolbarContent {
                 .onSubmit { model.connect() }
             if model.isActive {
                 Button("Disconnect", systemImage: "bolt.horizontal.circle") { model.disconnect() }
+                    .labelStyle(.titleAndIcon)
             } else {
                 Button("Connect", systemImage: "bolt.horizontal") { model.connect() }
+                    .labelStyle(.titleAndIcon)
+                    .help("Connect to the scope at this IP address")
                 Button("Demo", systemImage: "waveform") { model.connectDemo() }
+                    .labelStyle(.titleAndIcon)
                     .help("Simulated scope, no hardware needed")
             }
             LinkBadge()
