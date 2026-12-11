@@ -61,6 +61,9 @@ cp "$ENTITLEMENTS" "$SIGNED_ENTITLEMENTS"
     "$SIGNED_ENTITLEMENTS"
 
 cp "$PROFILE" "$APP/Contents/embedded.provisionprofile"
+# App Store Connect rejects files with extended attributes such as com.apple.quarantine
+# (a profile downloaded with a browser has it).
+xattr -cr "$APP"
 codesign --force --sign "$SIGN_IDENTITY" --entitlements "$SIGNED_ENTITLEMENTS" "$APP"
 codesign --verify --strict "$APP"
 
