@@ -4,7 +4,7 @@
 
 A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS1000Z series models) on your Mac's screen: waveforms of all channels, signal measurements, scope control, and data export.
 
-**[Download the latest release](https://github.com/ashep/rig2mac/releases/latest)**: Apple Silicon and Intel, macOS 14 or later. See [Installing](#installing) for the first launch.
+**[Get it on the Mac App Store](https://apps.apple.com/app/id6846202516)** or **[download the latest release](https://github.com/ashep/rig2mac/releases/latest)**: Apple Silicon and Intel, macOS 14 or later. See [Installing](#installing) for the first launch of the downloaded app.
 
 ![Rig2Mac in demo mode: three named channels, time and voltage cursors with readout, measurements and controls](docs/screenshot.png)
 
@@ -25,6 +25,8 @@ A macOS app that shows signals from a Rigol DS1104Z oscilloscope (and other DS10
 - Demo mode: a simulated scope, so you can try the app without hardware.
 
 ## Installing
+
+The simplest way is the [Mac App Store](https://apps.apple.com/app/id6846202516): it installs and updates the app like any other. To install the build from GitHub Releases instead:
 
 1. Download `Rig2Mac-<version>.zip` from [Releases](https://github.com/ashep/rig2mac/releases/latest) and unzip it. The app runs on Apple Silicon and Intel Macs, macOS 14 or later.
 2. Move `Rig2Mac.app` to the Applications folder.
@@ -68,7 +70,7 @@ builds a sandboxed, ad-hoc signed `build/appstore/Rig2Mac.app` to test locally. 
 ./scripts/make-appstore.sh path/to/Rig2Mac.provisionprofile
 ```
 
-This signs the app and writes `build/appstore/Rig2Mac-<version>.pkg`; upload it with the Transporter app. Each upload needs a higher `CFBundleVersion` in `Resources/Info.plist`.
+This signs the app and writes `build/appstore/Rig2Mac-<version>.pkg`; upload it with the Transporter app. Each upload needs a higher `CFBundleVersion` in `Resources/Info.plist` than any build uploaded before, and each App Store release a new version in App Store Connect with the same number as `CFBundleShortVersionString`.
 
 The store listing texts, review notes and screenshots are in [`docs/appstore`](docs/appstore/listing.md); the privacy policy is [`docs/privacy.md`](docs/privacy.md).
 
