@@ -7,7 +7,7 @@
     <key>CFBundleDisplayName</key>
     <string>Rig2Mac</string>
     <key>CFBundleIdentifier</key>
-    <string>local.rig2mac</string>
+    <string>com.shepetko.Rig2Mac</string>
     <key>CFBundleExecutable</key>
     <string>Rig2Mac</string>
     <key>CFBundleIconFile</key>
@@ -20,6 +20,12 @@
     <string>3</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.developer-tools</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>© 2026 Oleksandr Shepetko</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSPrincipalClass</key>

@@ -54,6 +54,24 @@ open build/Rig2Mac.app
 
 The first time you connect, macOS asks for permission to access the local network. Allow it.
 
+### Mac App Store build
+
+The App Store version runs in the App Sandbox (entitlements in `Resources/Rig2Mac.entitlements`: outgoing network connections and files the user picks in the save panel).
+
+```bash
+./scripts/make-appstore.sh
+```
+
+builds a sandboxed, ad-hoc signed `build/appstore/Rig2Mac.app` to test locally. To make a package for App Store Connect, the keychain needs the **Apple Distribution** and **Mac Installer Distribution** certificates, and you need a **Mac App Store Connect** provisioning profile for `com.shepetko.Rig2Mac`:
+
+```bash
+./scripts/make-appstore.sh path/to/Rig2Mac.provisionprofile
+```
+
+This signs the app and writes `build/appstore/Rig2Mac-<version>.pkg`; upload it with the Transporter app. Each upload needs a higher `CFBundleVersion` in `Resources/Info.plist`.
+
+Up to version 1.1.0 the app's bundle id was `local.rig2mac`. The GitHub build copies the saved host, channel names and cursors from it on first launch; the sandboxed App Store build cannot read them and starts with defaults.
+
 ## Connecting the scope
 
 ### Through a router
@@ -84,6 +102,7 @@ swift run rigolprobe 192.168.10.2
 - `Tests/selftest` — self-checks for the core logic: `swift run selftest`.
 - `scripts/build-app.sh` — builds `build/Rig2Mac.app` (`UNIVERSAL=1` for arm64 + x86_64).
 - `scripts/make-release.sh` — universal build zipped for a release.
+- `scripts/make-appstore.sh` — sandboxed universal build; with a provisioning profile, a signed `.pkg` for the Mac App Store.
 - `scripts/make-icon.swift` — draws the app icon and writes `Resources/AppIcon.icns` and `docs/icon.png`: `swift scripts/make-icon.swift`.
 
 Waveforms are read in `:WAV:MODE NORM`: 1200 on-screen points, one byte per point. Measurements are calculated by the app from these points. Accuracy is limited for edges shorter than a couple of sample intervals, so reduce time/div to measure them.

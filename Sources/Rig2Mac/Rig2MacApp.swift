@@ -4,7 +4,12 @@ import SwiftUI
 @main
 struct Rig2MacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = ScopeModel()
+    @State private var model: ScopeModel
+
+    init() {
+        LegacyDefaults.migrate()
+        _model = State(initialValue: ScopeModel())
+    }
 
     var body: some Scene {
         Window("Rig2Mac", id: "main") {
@@ -62,6 +67,25 @@ enum AboutPanel {
         credits.append(NSAttributedString(string: "github.com/ashep/rig2mac", attributes: link))
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
         NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
+/// Settings saved by versions up to 1.1.0, which used the bundle id `local.rig2mac`.
+/// Copied once into the current defaults. The sandboxed App Store build cannot see the old
+/// domain, so there it finds nothing and starts with fresh settings.
+enum LegacyDefaults {
+    static let domain = "local.rig2mac"
+    static let keys = ["scopeHost", "cursors", "channelNames"]
+    private static let doneKey = "migratedFromLocalRig2mac"
+
+    static func migrate() {
+        let current = UserDefaults.standard
+        guard !current.bool(forKey: doneKey) else { return }
+        current.set(true, forKey: doneKey)
+        guard let old = UserDefaults(suiteName: domain) else { return }
+        for key in keys where current.object(forKey: key) == nil {
+            if let value = old.object(forKey: key) { current.set(value, forKey: key) }
+        }
     }
 }
 
