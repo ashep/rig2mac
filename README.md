@@ -70,6 +70,8 @@ builds a sandboxed, ad-hoc signed `build/appstore/Rig2Mac.app` to test locally. 
 
 This signs the app and writes `build/appstore/Rig2Mac-<version>.pkg`; upload it with the Transporter app. Each upload needs a higher `CFBundleVersion` in `Resources/Info.plist`.
 
+The store listing texts, review notes and screenshots are in [`docs/appstore`](docs/appstore/listing.md); the privacy policy is [`docs/privacy.md`](docs/privacy.md).
+
 Up to version 1.1.0 the app's bundle id was `local.rig2mac`. The GitHub build copies the saved host, channel names and cursors from it on first launch; the sandboxed App Store build cannot read them and starts with defaults.
 
 ## Connecting the scope
